@@ -23,8 +23,7 @@ jobs:
         run: |
           mkdir -p app/libs
           gh release download -R 2dust/AndroidLibXrayLite -p "*.aar" -D app/libs/
-          mv app/libs/*.aar app/libs/libv2ray.aar
-
+       
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
