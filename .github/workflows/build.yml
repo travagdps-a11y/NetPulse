@@ -18,9 +18,12 @@ jobs:
           distribution: 'temurin'
 
       - name: Download Xray Core AAR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p app/libs
-          curl -L -o app/libs/libv2ray.aar https://github.com
+          gh release download -R 2dust/AndroidLibXrayLite -p "*.aar" -D app/libs/
+          mv app/libs/*.aar app/libs/libv2ray.aar
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
