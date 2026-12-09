@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0F172A">
+<title>NetPulse</title>
+<style>
+:root{--bg:#0F172A;--s1:#121B22;--s2:#1A2733;--ln:#243545;--tx:#E6F1F5;--mut:#7C8FA0;--ac:#00E5CC;--ac2:#4F7CFF;--err:#FF5D73;--warn:#FFC24D;--r:20px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font-family:inherit}
+button:focus-visible,.sw:focus-visible,.sty:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#app{max-width:480px;height:100%;margin:auto;position:relative;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}
+header h1{font-size:22px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+header h1 svg{width:26px;height:26px;stroke:var(--ac);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(0,229,204,.55))}
+.ib{width:42px;height:42px;border-radius:14px;border:1px solid var(--ln);background:var(--s1);color:var(--ac);font-size:22px;cursor:pointer;transition:.2s}
+.ib:active{transform:scale(.9)}
+main{flex:1;position:relative;overflow:hidden}
+.page{position:absolute;inset:0;overflow-y:auto;padding:8px 20px 110px;opacity:0;transform:translateX(24px);pointer-events:none;transition:.35s cubic-bezier(.2,.8,.2,1)}
+.page.act{opacity:1;transform:none;pointer-events:auto}
+
+/* ---------- power button ---------- */
+.pw{position:relative;display:grid;place-items:center;--pc:var(--mut)}
+body.on .pw{--pc:var(--ac)}
+.pw.xl{width:250px;height:250px}.pw.xl .btn{width:160px;height:160px}.pw.xl .btn svg{width:66px;height:66px}
+.pw.md{width:170px;height:170px}.pw.md .btn{width:112px;height:112px}.pw.md .btn svg{width:46px;height:46px}
+.pw.sm{width:72px;height:72px;flex:none}.pw.sm .btn{width:64px;height:64px}.pw.sm .btn svg{width:28px;height:28px}
+.pw.sm .ring{display:none}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--ac);opacity:0;pointer-events:none}
+body.on .ring{animation:pulse 2.8s infinite}
+body.on .ring:nth-child(2){animation-delay:.9s}
+body.on .ring:nth-child(3){animation-delay:1.8s}
+@keyframes pulse{0%{transform:scale(.64);opacity:.7}100%{transform:scale(1.3);opacity:0}}
+.btn{position:relative;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 30% 25%,var(--s2),var(--s1));box-shadow:0 0 0 2px var(--pc),0 10px 40px -10px var(--pc);transition:.4s;display:grid;place-items:center}
+.btn:active{transform:scale(.94)}
+.btn svg{fill:none;stroke:var(--pc);stroke-width:2;stroke-linecap:round;transition:.4s}
+body.on .btn{box-shadow:0 0 0 2px var(--ac),0 0 60px -6px var(--ac),inset 0 0 24px -12px var(--ac)}
+.btn.busy{box-shadow:0 0 0 2px var(--ln)}
+.btn.busy::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid transparent;border-top-color:var(--ac);border-right-color:rgba(0,229,204,.35);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.st{font-size:20px;font-weight:600;transition:color .3s}
+.st.on{color:var(--ac)}.st.err{color:var(--err)}
+.tm{color:var(--mut);font-variant-numeric:tabular-nums;height:20px;margin-top:4px}
+
+/* ---------- common ---------- */
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;margin-top:14px}
+.fl{font-size:30px;line-height:1}
+.grow{flex:1;min-width:0}
+.grow b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.cur{display:flex;align-items:center;gap:12px;cursor:pointer}
+.chev{color:var(--mut);font-size:20px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;background:var(--s2);color:var(--ac);margin-right:6px;border:1px solid var(--ln)}
+.pg{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;min-width:56px;text-align:right}
+.g{color:var(--ac)}.y{color:var(--warn)}.r{color:var(--err)}
+.srv{display:flex;align-items:center;gap:12px;background:var(--s1);border:1.5px solid var(--ln);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:.25s;animation:in .35s both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.srv.sel{border-color:var(--ac);box-shadow:0 0 22px -12px var(--ac)}
+.del{background:none;border:0;color:var(--mut);font-size:18px;padding:6px;cursor:pointer}
+.row{display:flex;gap:10px;margin-bottom:14px}
+.bt{flex:1;border:1px solid var(--ln);border-radius:16px;padding:13px;background:var(--s2);color:var(--tx);font-size:15px;font-weight:600;cursor:pointer;transition:.2s}
+.bt.p{background:var(--ac);border-color:var(--ac);color:#04120F}
+.bt:active{transform:scale(.97)}
+.empty{text-align:center;color:var(--mut);padding:50px 20px;line-height:1.5}
+.lnk{background:none;border:0;color:var(--ac);font-size:14px;font-weight:600;cursor:pointer;padding:6px 0}
+
+/* ---------- home: v2RayTun ---------- */
+.hv.tun{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.hv.tun .tun-c{display:flex;flex-direction:column;align-items:center;margin-top:-30px}
+.hv.tun .st{margin-top:10px;font-size:22px}
+.hv.tun .js-cur{width:100%;margin-top:30px}
+.hv.tun .js-cur.card{padding:10px 14px}
+.hv.tun .fl{font-size:24px}
+
+/* ---------- home: Incy ---------- */
+.hv.incy .inc-top{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
+.hv.incy .st{margin-top:4px;font-size:18px}
+.inc-hd{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px;color:var(--mut);font-size:14px}
+
+/* ---------- home: Happ ---------- */
+.hv.happ .key{margin-top:8px;border-color:var(--ln);background:linear-gradient(135deg,var(--s2),var(--s1))}
+body.on .hv.happ .key{border-color:rgba(0,229,204,.5)}
+.key-l{color:var(--mut);font-size:12px;margin-bottom:10px}
+.conn{display:flex;align-items:center;gap:14px}
+.conn .grow .st{font-size:18px}
+.conn .grow .tm{margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:6px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--mut);transition:.3s}
+body.on .chip i{background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stats div{background:var(--s2);border-radius:16px;padding:10px 14px}
+.stats small{color:var(--mut);display:flex;align-items:center;gap:6px}
+.stats small i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.stats b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px}
+canvas.js-cv{width:100%;height:110px;display:block;margin-top:12px;border-radius:16px;background:var(--bg)}
+.tot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+
+/* ---------- settings ---------- */
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--ln)}
+.set:last-child{border:0}
+.set small{display:block;color:var(--mut);margin-top:2px}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--s2);border:1px solid var(--ln);position:relative;cursor:pointer;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.25s}
+.sw.on{background:var(--ac);border-color:var(--ac)}.sw.on::after{transform:translateX(20px);background:#04120F}
+.h3{font-size:15px;font-weight:600;margin-bottom:12px}
+.stys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sty{background:var(--s2);border:1.5px solid var(--ln);border-radius:16px;padding:10px 6px 10px;color:var(--tx);cursor:pointer;transition:.25s;text-align:center}
+.sty svg{width:100%;height:64px;display:block;stroke:var(--mut);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:.25s}
+.sty b{display:block;font-size:14px;margin-top:6px}
+.sty small{display:block;color:var(--mut);font-size:11px;margin-top:2px;line-height:1.25}
+.sty.on{border-color:var(--ac);box-shadow:0 0 20px -10px var(--ac)}
+.sty.on svg{stroke:var(--ac)}
+.sty:active{transform:scale(.96)}
+.mode{font-size:13px;font-weight:600;padding:4px 10px;border-radius:10px;background:var(--s2);border:1px solid var(--ln);color:var(--mut);white-space:nowrap}
+.mode.android{color:var(--ac);border-color:rgba(0,229,204,.45)}
+.note{color:var(--mut);font-size:13px;line-height:1.5;margin-top:14px}
+.note code{background:var(--s2);padding:1px 5px;border-radius:6px;font-size:12px;color:var(--tx)}
+
+/* ---------- nav ---------- */
+nav{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:20px;right:20px;display:flex;background:rgba(18,27,34,.88);border:1px solid var(--ln);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:24px;padding:6px;z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 0;border-radius:18px;font-size:12px;cursor:pointer;transition:.25s}
+nav button span{display:block;font-size:20px}
+nav button.act{background:var(--s2);color:var(--ac)}
+
+/* ---------- sheet / toast ---------- */
+#ov{position:fixed;inset:0;background:rgba(2,6,14,.65);opacity:0;pointer-events:none;transition:.3s;z-index:10}
+#ov.show{opacity:1;pointer-events:auto}
+#sh{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;transform:translate(-50%,105%);background:var(--s1);border:1px solid var(--ln);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));z-index:11;transition:.4s cubic-bezier(.2,.8,.2,1)}
+#sh.show{transform:translate(-50%,0)}
+#sh h2{font-size:19px;margin-bottom:12px}
+textarea{width:100%;height:120px;resize:none;background:var(--bg);border:2px solid var(--ln);border-radius:16px;color:var(--tx);padding:12px;font:13px ui-monospace,monospace;outline:0;transition:.2s}
+textarea:focus{border-color:var(--ac)}
+#toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-90px);background:var(--s2);border:1px solid var(--ln);padding:12px 20px;border-radius:16px;z-index:20;transition:.4s cubic-bezier(.2,.8,.2,1);font-size:14px;max-width:90%}
+#toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 1.5 3H22"/></svg>NetPulse</h1>
+    <button class="ib" id="add" aria-label="Добавить">＋</button>
+  </header>
+  <main>
+    <section class="page act" id="p-home"></section>
+    <section class="page" id="p-srv">
+      <div class="row"><button class="bt" id="pingAll">Проверить пинг</button><button class="bt p" id="add2">Добавить</button></div>
+      <div class="js-list" data-del="1"></div>
+    </section>
+    <section class="page" id="p-set">
+      <div class="card" style="margin-top:6px">
+        <div class="h3">Главный экран</div>
+        <div class="stys">
+          <button class="sty" data-s="tun" aria-label="Стиль v2RayTun">
+            <svg viewBox="0 0 60 64"><circle cx="30" cy="32" r="15"/><path d="M30 24v8"/><path d="M25.5 26.5a7 7 0 1 0 9 0"/></svg>
+            <b>v2RayTun</b><small>Одна кнопка</small>
+          </button>
+          <button class="sty" data-s="incy" aria-label="Стиль Incy">
+            <svg viewBox="0 0 60 64"><circle cx="30" cy="14" r="9"/><rect x="8" y="30" width="44" height="9" rx="4"/><rect x="8" y="43" width="44" height="9" rx="4"/><rect x="8" y="56" width="44" height="6" rx="3"/></svg>
+            <b>Incy</b><small>Кнопка и список</small>
+          </button>
+          <button class="sty" data-s="happ" aria-label="Стиль Happ">
+            <svg viewBox="0 0 60 64"><rect x="6" y="4" width="48" height="16" rx="5"/><circle cx="16" cy="36" r="6"/><path d="M28 36h24"/><path d="M6 60l10-9 8 5 10-12 9 8 11-11"/></svg>
+            <b>Happ</b><small>Карточки и график</small>
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="set"><div>Автоподключение<small>Подключаться при запуске</small></div><div class="sw" data-k="auto" role="switch" tabindex="0"></div></div>
+        <div class="set"><div>Kill Switch<small>Блокировать трафик без VPN</small></div><div class="sw" data-k="kill" role="switch" tabindex="0"></div></div>
+        <div class="set"><div>Раздельное туннелирование<small>Выбор приложений</small></div><div class="sw" data-k="split" role="switch" tabindex="0"></div></div>
+        <div class="set"><div>Вибрация<small>Отклик при подключении</small></div><div class="sw" data-k="vib" role="switch" tabindex="0"></div></div>
+        <div class="set"><div>Обновлять подписки<small>При открытии приложения</small></div><div class="sw" data-k="upd" role="switch" tabindex="0"></div></div>
+        <div class="set"><div>Режим работы<small>Определяется автоматически</small></div><span class="mode" id="mode"></span></div>
+      </div>
+      <button class="bt" id="clear" style="width:100%;margin-top:14px">Удалить все конфиги</button>
+      <p class="note" id="note"></p>
+    </section>
+  </main>
+  <nav>
+    <button class="act" data-p="home"><span>⏻</span>Главная</button>
+    <button data-p="srv"><span>🌍</span>Серверы</button>
+    <button data-p="set"><span>⚙️</span>Настройки</button>
+  </nav>
+</div>
+<div id="ov"></div>
+<div id="sh">
+  <h2>Добавить конфиг</h2>
+  <textarea id="inp" placeholder="vless:// vmess:// trojan:// ss:// или ссылка на подписку https://…"></textarea>
+  <div class="row" style="margin:12px 0 0"><button class="bt" id="paste">Вставить</button><button class="bt p" id="imp">Импорт</button></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   NetPulse — HTML-клиент VPN
+
+   КОНТРАКТ С ANDROID (window.AndroidBridge, addJavascriptInterface):
+   Страница → Android (все аргументы — строки):
+     connectVpn(uri)        — запустить туннель с конфигом (vless://… и т.д.)
+     disconnectVpn()        — остановить туннель
+     pingServer(uri)        — измерить пинг. Можно вернуть число (мс)
+                              синхронно ИЛИ позже вызвать
+                              window.onPingResult(uri, ms)  (ms < 0 — таймаут)
+     updateSettings(json)   — JSON настроек:
+                              {auto,kill,split,vib,upd,style}
+   Android → страница:
+     window.onVpnStateChanged(status, downSpeed, upSpeed)
+       status: "connecting" | "connected" | "disconnecting" |
+               "disconnected" | "error"
+       downSpeed, upSpeed — байт/с (числа или строки)
+     window.onPingResult(uri, ms)
+
+   Если window.AndroidBridge нет (обычный браузер) — работает демо-имитация.
+   ===================================================================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const AC='#00E5CC',AC2='#4F7CFF';
+const STYLES=['tun','incy','happ'];
+
+let servers=ld('netpulse_srv',null),sel=ld('netpulse_sel',null),subs=ld('netpulse_subs',[]);
+let cfg=Object.assign({auto:false,kill:true,split:false,vib:true,upd:true,style:'incy'},ld('netpulse_cfg',{}));
+if(!STYLES.includes(cfg.style))cfg.style='incy';
+if(!servers){servers=[
+ {id:1,name:'🇩🇪 Германия · Франкфурт',host:'de1.example.net',port:443,proto:'vless',sec:'reality',net:'tcp',ping:null,raw:''},
+ {id:2,name:'🇳🇱 Нидерланды · Амстердам',host:'nl1.example.net',port:443,proto:'trojan',sec:'tls',net:'tcp',ping:null,raw:''},
+ {id:3,name:'🇫🇮 Финляндия · Хельсинки',host:'fi1.example.net',port:8443,proto:'vmess',sec:'tls',net:'ws',ping:null,raw:''},
+ {id:4,name:'🇺🇸 США · Нью-Йорк',host:'us1.example.net',port:443,proto:'ss',sec:'',net:'',ping:null,raw:''}];sel=1}
+
+/* ---------- bridge ---------- */
+const bridge=()=>{const b=window.AndroidBridge;return b&&typeof b.connectVpn==='function'?b:null};
+function callAB(name,...args){const b=bridge();if(!b||typeof b[name]!=='function')return undefined;try{return b[name](...args)}catch(e){console.warn('AndroidBridge.'+name,e);return undefined}}
+function pushSettings(){callAB('updateSettings',JSON.stringify(cfg))}
+
+const save=()=>{sv('netpulse_srv',servers);sv('netpulse_sel',sel);sv('netpulse_cfg',cfg);sv('netpulse_subs',subs)};
+const cur=()=>servers.find(s=>s.id===sel)||servers[0];
+const FLAG=/^\p{Regional_Indicator}{2}\s*/u;
+const flag=n=>(n.match(/\p{Regional_Indicator}{2}/u)||['🌐'])[0];
+const nm=n=>n.replace(FLAG,'');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uriOf=s=>s.raw||`${s.proto}://${s.host}:${s.port}#${encodeURIComponent(s.name)}`;
+const PN={vless:'VLESS',vmess:'VMess',trojan:'Trojan',ss:'Shadowsocks',hysteria2:'Hysteria2',hy2:'Hysteria2',tuic:'TUIC'};
+function plabel(s){
+  const sec=(s.sec||'').toLowerCase(),net=(s.net||'').toLowerCase();
+  const suf=sec==='reality'?'Reality':sec==='tls'?'TLS':net==='ws'?'WS':net==='grpc'?'gRPC':'';
+  return (PN[s.proto]||s.proto.toUpperCase())+(suf?'/'+suf:'')}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)}
+const vib=n=>{if(cfg.vib&&navigator.vibrate)navigator.vibrate(n)};
+const pc=p=>p==null||p<0?'':p<90?'g':p<180?'y':'r';
+const pt=p=>p==null?'—':p<0?'таймаут':p+' мс';
+const fmt=v=>v>=1024?(v/1024).toFixed(1)+' МБ/с':Math.round(v)+' КБ/с';
+const fmtSize=kb=>kb>=1048576?(kb/1048576).toFixed(2)+' ГБ':kb>=1024?(kb/1024).toFixed(1)+' МБ':Math.round(kb)+' КБ';
+  return `<div class="hv happ">
+    <div class="card key js-key" data-go="srv"></div>
+    <div class="card">
+      <div class="conn">${power('sm')}<div class="grow"><div class="st js-st"></div><div class="tm js-tm"></div><div class="chip"><i></i><span class="js-chip"></span></div></div></div>
+      <div class="stats"><div><small><i style="background:${AC}"></i>Загрузка</small><b class="js-dn">0 КБ/с</b></div><div><small><i style="background:${AC2}"></i>Отдача</small><b class="js-up">0 КБ/с</b></div></div>
+      <canvas class="js-cv"></canvas>
+      <div class="tot"><span>За сессию</span><span>↓ <span class="js-td">0 КБ</span> · ↑ <span class="js-tu">0 КБ</span></span></div>
+    </div></div>`}
+
+/* ---------- render ---------- */
+function renderLists(){
+  $$('.js-list').forEach(e=>e.innerHTML=listHTML(e.dataset.del==='1'));
+  $$('.js-cur').forEach(e=>e.innerHTML=curHTML(false));
+  $$('.js-key').forEach(e=>e.innerHTML=curHTML(true));
+}
+function renderHome(){
+  $('#p-home').innerHTML=homeHTML(cfg.style);
+  renderLists();updUI();draw();
+}
+function renderSettings(){
+  $$('.sw').forEach(e=>{const v=!!cfg[e.dataset.k];e.classList.toggle('on',v);e.setAttribute('aria-checked',v)});
+  $$('.sty').forEach(e=>e.classList.toggle('on',e.dataset.s===cfg.style));
+  const m=$('#mode'),ab=!!bridge();
+  m.textContent=ab?'Android':'Демо';m.classList.toggle('android',ab);
+  $('#note').innerHTML=ab
+    ?'NetPulse работает через <code>window.AndroidBridge</code>: подключение, отключение и пинг выполняет нативное ядро, статус и скорость приходят в <code>onVpnStateChanged</code>.'
+    :'Сейчас открыто в браузере — подключение и пинг демонстрационные. В приложении Android с <code>window.AndroidBridge</code> страница управляет реальным туннелем (VpnService + Xray/sing-box).';
+}
+function render(){renderHome();renderSettings()}
+
+/* ---------- navigation ---------- */
+function go(p){$$('.page').forEach(e=>e.classList.toggle('act',e.id==='p-'+p));$$('nav button').forEach(b=>b.classList.toggle('act',b.dataset.p===p))}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+
+/* ---------- clicks: home + servers ---------- */
+function onMainClick(e){
+  if(e.target.closest('.js-btn')){toggle();return}
+  if(e.target.closest('.js-pingall')){pingAll();return}
+  const d=e.target.closest('[data-del]');
+  if(d){const id=+d.dataset.del,was=id===sel;servers=servers.filter(s=>s.id!==id);if(was){sel=servers[0]?.id??null;if(state==='on')disconnect()}save();renderLists();return}
+  const s=e.target.closest('.srv');
+  if(s){const id=+s.dataset.id;if(id===sel)return;sel=id;save();renderLists();vib(10);if(state==='on'||state==='connecting'){toast('Переключение…');reconnect()}return}
+  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)}
+$('#p-home').onclick=onMainClick;$('#p-srv').onclick=onMainClick;
+$('#pingAll').onclick=()=>pingAll();
+
+/* ---------- settings ---------- */
+function toggleSw(e){cfg[e.dataset.k]=!cfg[e.dataset.k];save();pushSettings();renderSettings();vib(8)}
+$$('.sw').forEach(e=>{e.onclick=()=>toggleSw(e);e.onkeydown=ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();toggleSw(e)}}});
+$$('.sty').forEach(e=>e.onclick=()=>{if(cfg.style===e.dataset.s)return;cfg.style=e.dataset.s;save();pushSettings();render();vib(8)});
+$('#clear').onclick=()=>{const b=$('#clear');
+  if(b.dataset.c){servers=[];sel=null;subs=[];if(state==='on'||state==='connecting')disconnect();save();renderLists();b.textContent='Удалить все конфиги';delete b.dataset.c;toast('Конфиги удалены')}
+  else{b.dataset.c=1;b.textContent='Нажми ещё раз для подтверждения';setTimeout(()=>{delete b.dataset.c;b.textContent='Удалить все конфиги'},3000)}};
+
+/* ---------- ping ---------- */
+function setPing(s,ms){s.ping=ms==null||isNaN(ms)?null:Math.round(ms);}
+function pingAll(){
+  if(!servers.length){toast('Нет серверов');return}
+  toast('Проверяю пинг…');
+  const b=bridge();
+  servers.forEach((s,i)=>{
+    s.ping=null;
+    if(b){const r=callAB('pingServer',uriOf(s));if(r!==undefined&&r!==null&&r!==''&&!isNaN(+r))setPing(s,+r)}
+    else setTimeout(()=>{setPing(s,40+Math.floor(Math.random()*190));save();renderLists()},300+i*250)});
+  save();renderLists()}
+window.onPingResult=function(uri,ms){
+  const s=servers.find(x=>uriOf(x)===uri||x.raw===uri);if(!s)return;
+  setPing(s,+ms);save();renderLists()};
+
+/* ---------- connection state ---------- */
+let state='off',t0=0,sp={d:0,u:0},tot={d:0,u:0},pendingConn=false,guard=null;
+const hist={d:Array(40).fill(0),u:Array(40).fill(0)};
+const LABEL={off:'Отключено',connecting:'Подключение…',on:'Подключено',disconnecting:'Отключение…',error:'Ошибка подключения'};
+const MAP={connecting:'connecting',connect:'connecting',starting:'connecting',
+  connected:'on',on:'on',running:'on',started:'on',
+  disconnecting:'disconnecting',stopping:'disconnecting',
+  disconnected:'off',off:'off',stopped:'off',idle:'off',
+  error:'error',failed:'error'};
+const f2=n=>String(n).padStart(2,'0');
+function timeStr(){const s=Math.floor((Date.now()-t0)/1000);return `${f2(Math.floor(s/3600))}:${f2(Math.floor(s/60)%60)}:${f2(s%60)}`}
+
+function updUI(){
+  const busy=state==='connecting'||state==='disconnecting';
+  document.body.classList.toggle('on',state==='on');
+  $$('.js-btn').forEach(b=>{b.classList.toggle('busy',busy);b.setAttribute('aria-label',state==='on'?'Отключить':'Подключить')});
+  $$('.js-st').forEach(e=>{e.textContent=LABEL[state];e.classList.toggle('on',state==='on');e.classList.toggle('err',state==='error')});
+  $$('.js-tm').forEach(e=>e.textContent=state==='on'?timeStr():'');
+  $$('.js-chip').forEach(e=>e.textContent=state==='on'?'Защищено':state==='error'?'Нет соединения':busy?'Подождите…':'Не защищено');
+  $$('.js-dn').forEach(e=>e.textContent=fmt(sp.d));
+  $$('.js-up').forEach(e=>e.textContent=fmt(sp.u));
+  $$('.js-td').forEach(e=>e.textContent=fmtSize(tot.d));
+  $$('.js-tu').forEach(e=>e.textContent=fmtSize(tot.u));
+}
+
+function setState(next){
+  if(next===state){updUI();return}
+  const prev=state;state=next;clearTimeout(guard);
+  if(next==='on'){t0=Date.now();tot={d:0,u:0};vib([20,40,20]);const c=cur();if(c)toast('Подключено · '+nm(c.name))}
+  if(next==='off'||next==='error'){sp={d:0,u:0};hist.d.fill(0);hist.u.fill(0);if(prev==='on')vib(30)}
+  if(next==='error'){pendingConn=false;toast('Не удалось подключиться')}
+  updUI();draw();
+  if(next==='off'&&pendingConn){pendingConn=false;setTimeout(connect,150)}
+}
+
+function connect(){
+  if(state==='connecting'||state==='on')return;
+  const c=cur();if(!c){toast('Сначала добавь конфиг');go('srv');return}
+  vib(15);setState('connecting');
+  if(bridge()){
+    callAB('connectVpn',uriOf(c));
+    guard=setTimeout(()=>{if(state==='connecting')setState('error')},30000)}
+  else guard=setTimeout(()=>setState('on'),1100+Math.random()*700)}
+
+function disconnect(){
+  if(state==='off'||state==='disconnecting')return;
+  vib(15);setState('disconnecting');
+  if(bridge()){
+    callAB('disconnectVpn');
+    guard=setTimeout(()=>{if(state==='disconnecting')setState('off')},10000)}
+  else guard=setTimeout(()=>setState('off'),600+Math.random()*400)}
+
+function toggle(){
+  if(state==='connecting'||state==='disconnecting')return;
+  state==='on'?disconnect():connect()}
+
+function reconnect(){
+  if(state==='on'||state==='connecting'){pendingConn=true;
+    if(state==='connecting'){clearTimeout(guard);state='on'}
+    disconnect();
+    if(!bridge())return;
+    setTimeout(()=>{if(pendingConn&&state==='off'){pendingConn=false;connect()}},3500)}
+  else connect()}
+
+/* вызывается из Android */
+window.onVpnStateChanged=function(status,downSpeed,upSpeed){
+  const d=Number(downSpeed),u=Number(upSpeed);
+  if(!isNaN(d))sp.d=Math.max(0,d)/1024;
+  if(!isNaN(u))sp.u=Math.max(0,u)/1024;
+  const m=MAP[String(status==null?'':status).trim().toLowerCase()];
+  if(m)setState(m);else updUI()};
+
+/* ---------- speed tick + chart ---------- */
+setInterval(()=>{
+  if(!bridge()){
+    if(state==='on'){sp.d=Math.max(0,sp.d*.6+Math.random()*900*.4+(Math.random()<.1?1500:0));sp.u=Math.max(0,sp.u*.6+Math.random()*160*.4)}
+    else{sp.d=0;sp.u=0}}
+  if(state==='on'){tot.d+=sp.d*.5;tot.u+=sp.u*.5}
+  hist.d.push(sp.d);hist.d.shift();hist.u.push(sp.u);hist.u.shift();
+  updUI();draw()},500);
+
+function line(cx,arr,m,w,h,color,fill){
+  const pts=arr.map((v,i)=>[i/(arr.length-1)*w,h-8-(v/m)*(h-20)]);
+  if(fill){cx.beginPath();cx.moveTo(0,h);pts.forEach(p=>cx.lineTo(p[0],p[1]));cx.lineTo(w,h);cx.closePath();
+    const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,color+'80');g.addColorStop(1,color+'00');cx.fillStyle=g;cx.fill()}
+  cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));
+  cx.strokeStyle=color;cx.lineWidth=fill?2.5:1.8;cx.lineJoin='round';cx.stroke()}
+function draw(){
+  const cv=$('.js-cv');if(!cv)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+  cx.strokeStyle='rgba(124,143,160,.16)';cx.lineWidth=1;
+  for(let i=1;i<4;i++){const y=h/4*i;cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke()}
+  const m=Math.max(600,...hist.d,...hist.u);
+  line(cx,hist.d,m,w,h,AC,true);line(cx,hist.u,m,w,h,AC2,false)}
+window.addEventListener('resize',draw);
+
+/* ---------- import ---------- */
+const sheet=v=>{$('#ov').classList.toggle('show',v);$('#sh').classList.toggle('show',v);if(v)setTimeout(()=>$('#inp').focus(),300)};
+$('#add').onclick=$('#add2').onclick=()=>sheet(true);$('#ov').onclick=()=>sheet(false);
+$('#paste').onclick=async()=>{try{$('#inp').value=await navigator.clipboard.readText()}catch{toast('Нет доступа к буферу — вставь вручную')}};
+const b64=s=>{s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
+function parse(l){
+  l=l.trim();const m=l.match(/^(vless|vmess|trojan|ss|hysteria2|hy2|tuic):\/\//i);if(!m)return null;
+  const proto=m[1].toLowerCase();let name='',host='',port=443,sec='',net='';
+  try{
+    if(proto==='vmess'){const j=JSON.parse(b64(l.slice(8)));name=j.ps;host=j.add;port=+j.port;net=j.net||'';sec=j.tls||''}
+    else{const u=new URL(l);host=u.hostname;port=+u.port||443;name=decodeURIComponent(u.hash.slice(1));
+      sec=u.searchParams.get('security')||(proto==='trojan'||proto==='hysteria2'||proto==='hy2'||proto==='tuic'?'tls':'');
+      net=u.searchParams.get('type')||'';
+      if(proto==='ss'&&!host){const r=b64(l.slice(5).split('#')[0]);const a=r.split('@')[1]||'';[host,port]=[a.split(':')[0],+a.split(':')[1]||443]}}
+  }catch{return null}
+  if(!host)return null;
+  return{id:Date.now()+Math.floor(Math.random()*1e6),name:name||host,host,port,proto,sec,net,ping:null,raw:l}}
+async function fetchSub(url){
+  const r=await fetch(url);let b=(await r.text()).trim();
+  try{if(!/:\/\//.test(b))b=b64(b)}catch{}
+  return b.split(/\s+/).map(parse).filter(Boolean)}
+async function imp(){
+  const t=$('#inp').value.trim();if(!t){toast('Вставь ссылку');return}
+  const lines=t.split(/\s+/).filter(Boolean),found=[];
+  for(const l of lines){
+    if(/^https?:\/\//i.test(l)){
+      toast('Загружаю подписку…');
+      try{const list=await fetchSub(l);list.forEach(p=>{p.sub=l;found.push(p)});if(list.length&&!subs.includes(l))subs.push(l)}
+      catch{toast('Не удалось загрузить подписку (CORS или сеть)');return}
+    }else{const p=parse(l);if(p)found.push(p)}}
+  if(!found.length){toast('Конфиги не распознаны');return}
+  servers.push(...found);if(sel==null)sel=found[0].id;save();renderLists();sheet(false);$('#inp').value='';
+  toast('Добавлено: '+found.length);go('srv');pingAll()}
+$('#imp').onclick=imp;
+
+/* обновление подписок при открытии (если включено) */
+async function refreshSubs(){
+  if(!subs.length)return;let changed=false;
+  for(const url of subs){
+    try{
+      const list=await fetchSub(url);if(!list.length)continue;
+      const old=servers.filter(s=>s.sub===url),selOld=old.find(s=>s.id===sel);
+      list.forEach(p=>{p.sub=url;const same=old.find(o=>o.raw===p.raw);if(same){p.id=same.id;p.ping=same.ping}});
+      servers=servers.filter(s=>s.sub!==url).concat(list);
+      if(selOld&&!servers.some(s=>s.id===sel))sel=servers[0]?.id??null;
+      changed=true;
+    }catch{}}
+  if(changed){save();renderLists();toast('Подписки обновлены')}}
+
+/* ---------- init ---------- */
+render();pushSettings();
+if(cfg.upd)refreshSubs();
+if(cfg.auto&&cur())setTimeout(connect,800);
+</script>
+</body>
+
+/* ---------- templates ---------- */
+const PWR='<svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>';
+const power=c=>`<div class="pw ${c}"><i class="ring"></i><i class="ring"></i><i class="ring"></i><button class="btn js-btn" aria-label="Подключить">${PWR}</button></div>`;
+
+function curHTML(big){
+  const c=cur();
+  if(!c)return '<div class="empty" style="padding:10px">Нет серверов — добавь конфиг</div>';
+  if(big)return `<div class="key-l">Активный ключ</div><div class="cur"><span class="fl">${flag(c.name)}</span><div class="grow"><b>${esc(nm(c.name))}</b><small><span class="tag">${esc(plabel(c))}</span>${esc(c.host)}:${c.port}</small></div><span class="pg ${pc(c.ping)}">${pt(c.ping)}</span></div>`;
+  return `<div class="cur"><span class="fl">${flag(c.name)}</span><div class="grow"><b>${esc(nm(c.name))}</b><small><span class="tag">${esc(plabel(c))}</span>${esc(c.host)}</small></div><span class="pg ${pc(c.ping)}">${pt(c.ping)}</span><span class="chev">›</span></div>`}
+
+function listHTML(withDel){
+  if(!servers.length)return '<div class="empty">Пока пусто.<br>Нажми «Добавить» и вставь ссылку конфига или подписки.</div>';
+  return servers.map((s,i)=>`<div class="srv ${s.id===sel?'sel':''}" data-id="${s.id}" style="animation-delay:${i*40}ms"><span class="fl">${flag(s.name)}</span><div class="grow"><b>${esc(nm(s.name))}</b><small><span class="tag">${esc(plabel(s))}</span>${esc(s.host)}</small></div><span class="pg ${pc(s.ping)}">${pt(s.ping)}</span>${withDel?`<button class="del" data-del="${s.id}" aria-label="Удалить">✕</button>`:''}</div>`).join('')}
+
+function homeHTML(st){
+ if(st==='tun')return `<div class="hv tun"><div class="tun-c">${power('xl')}<div class="st js-st"></div><div class="tm js-tm"></div></div><div class="card cur js-cur" data-go="srv"></div></div>`;
+  if(st==='incy')return `<div class="hv incy"><div class="inc-top">${power('md')}<div class="st js-st"></div><div class="tm js-tm"></div></div><div class="inc-hd"><span>Серверы</span><button class="lnk js-pingall">Проверить пинг</button></div><div class="js-list" data-del="0"></div></div>`;
+  return `<div class="hv happ">
+    <div class="card key js-key" data-go="srv"></div>
+    <div class="card">
+      <div class="conn">${power('sm')}<div class="grow"><div class="st js-st"></div><div class="tm js-tm"></div><div class="chip"><i></i><span class="js-chip"></span></div></div></div>
+      <div class="stats"><div><small><i style="background:${AC}"></i>Загрузка</small><b class="js-dn">0 КБ/с</b></div><div><small><i style="background:${AC2}"></i>Отдача</small><b class="js-up">0 КБ/с</b></div></div>
+      <canvas class="js-cv"></canvas>
+      <div class="tot"><span>За сессию</span><span>↓ <span class="js-td">0 КБ</span> · ↑ <span class="js-tu">0 КБ</span></span></div>
+    </div></div>`}
+/* ---------- render ---------- */
+function renderLists(){
+  $$('.js-list').forEach(e=>e.innerHTML=listHTML(e.dataset.del==='1'));
+  $$('.js-cur').forEach(e=>e.innerHTML=curHTML(false));
+  $$('.js-key').forEach(e=>e.innerHTML=curHTML(true));
+}
+function renderHome(){
+  $('#p-home').innerHTML=homeHTML(cfg.style);
+  renderLists();updUI();draw();
+}
+function renderSettings(){
+  $$('.sw').forEach(e=>{const v=!!cfg[e.dataset.k];e.classList.toggle('on',v);e.setAttribute('aria-checked',v)});
+  $$('.sty').forEach(e=>e.classList.toggle('on',e.dataset.s===cfg.style));
+  const m=$('#mode'),ab=!!bridge();
+  m.textContent=ab?'Android':'Демо';m.classList.toggle('android',ab);
+  $('#note').innerHTML=ab
+    ?'NetPulse работает через <code>window.AndroidBridge</code>: подключение, отключение и пинг выполняет нативное ядро, статус и скорость приходят в <code>onVpnStateChanged</code>.'
+    :'Сейчас открыто в браузере — подключение и пинг демонстрационные. В приложении Android с <code>window.AndroidBridge</code> страница управляет реальным туннелем (VpnService + Xray/sing-box).';
+}
+function render(){renderHome();renderSettings()}
+  
+/* ---------- navigation ---------- */
+function go(p){$$('.page').forEach(e=>e.classList.toggle('act',e.id==='p-'+p));$$('nav button').forEach(b=>b.classList.toggle('act',b.dataset.p===p))}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+
+/* ---------- clicks: home + servers ---------- */
+function onMainClick(e){
+  if(e.target.closest('.js-btn')){toggle();return}
+  if(e.target.closest('.js-pingall')){pingAll();return}
+  const d=e.target.closest('[data-del]');
+  if(d){const id=+d.dataset.del,was=id===sel;servers=servers.filter(s=>s.id!==id);if(was){sel=servers[0]?.id??null;if(state==='on')disconnect()}save();renderLists();return}
+  const s=e.target.closest('.srv');
+  if(s){const id=+s.dataset.id;if(id===sel)return;sel=id;save();renderLists();vib(10);if(state==='on'||state==='connecting'){toast('Переключение…');reconnect()}return}
+  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)}
+$('#p-home').onclick=onMainClick;$('#p-srv').onclick=onMainClick;
+$('#pingAll').onclick=()=>pingAll();
+
+/* ---------- settings ---------- */
+function toggleSw(e){cfg[e.dataset.k]=!cfg[e.dataset.k];save();pushSettings();renderSettings();vib(8)}
+$$('.sw').forEach(e=>{e.onclick=()=>toggleSw(e);e.onkeydown=ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();toggleSw(e)}}});
+$$('.sty').forEach(e=>e.onclick=()=>{if(cfg.style===e.dataset.s)return;cfg.style=e.dataset.s;save();pushSettings();render();vib(8)});
+$('#clear').onclick=()=>{const b=$('#clear');
+  if(b.dataset.c){servers=[];sel=null;subs=[];if(state==='on'||state==='connecting')disconnect();save();renderLists();b.textContent='Удалить все конфиги';delete b.dataset.c;toast('Конфиги удалены')}
+  else{b.dataset.c=1;b.textContent='Нажми ещё раз для подтверждения';setTimeout(()=>{delete b.dataset.c;b.textContent='Удалить все конфиги'},3000)}};
+  
+/* ---------- ping ---------- */
+function setPing(s,ms){s.ping=ms==null||isNaN(ms)?null:Math.round(ms);}
+function pingAll(){
+  if(!servers.length){toast('Нет серверов');return}
+  toast('Проверяю пинг…');
+  const b=bridge();
+  servers.forEach((s,i)=>{
+    s.ping=null;
+    if(b){const r=callAB('pingServer',uriOf(s));if(r!==undefined&&r!==null&&r!==''&&!isNaN(+r))setPing(s,+r)}
+    else setTimeout(()=>{setPing(s,40+Math.floor(Math.random()*190));save();renderLists()},300+i*250)});
+  save();renderLists()}
+window.onPingResult=function(uri,ms){
+  const s=servers.find(x=>uriOf(x)===uri||x.raw===uri);if(!s)return;
+  setPing(s,+ms);save();renderLists()};
+  
+/* ---------- connection state ---------- */
+let state='off',t0=0,sp={d:0,u:0},tot={d:0,u:0},pendingConn=false,guard=null;
+const hist={d:Array(40).fill(0),u:Array(40).fill(0)};
+const LABEL={off:'Отключено',connecting:'Подключение…',on:'Подключено',disconnecting:'Отключение…',error:'Ошибка подключения'};
+const MAP={connecting:'connecting',connect:'connecting',starting:'connecting',
+  connected:'on',on:'on',running:'on',started:'on',
+  disconnecting:'disconnecting',stopping:'disconnecting',
+  disconnected:'off',off:'off',stopped:'off',idle:'off',
+  error:'error',failed:'error'};
+const f2=n=>String(n).padStart(2,'0');
+function timeStr(){const s=Math.floor((Date.now()-t0)/1000);return `${f2(Math.floor(s/3600))}:${f2(Math.floor(s/60)%60)}:${f2(s%60)}`}
+
+function updUI(){
+  const busy=state==='connecting'||state==='disconnecting';
+  document.body.classList.toggle('on',state==='on');
+  $$('.js-btn').forEach(b=>{b.classList.toggle('busy',busy);b.setAttribute('aria-label',state==='on'?'Отключить':'Подключить')});
+  $$('.js-st').forEach(e=>{e.textContent=LABEL[state];e.classList.toggle('on',state==='on');e.classList.toggle('err',state==='error')});
+  $$('.js-tm').forEach(e=>e.textContent=state==='on'?timeStr():'');
+  $$('.js-chip').forEach(e=>e.textContent=state==='on'?'Защищено':state==='error'?'Нет соединения':busy?'Подождите…':'Не защищено');
+  $$('.js-dn').forEach(e=>e.textContent=fmt(sp.d));
+  $$('.js-up').forEach(e=>e.textContent=fmt(sp.u));
+  $$('.js-td').forEach(e=>e.textContent=fmtSize(tot.d));
+  $$('.js-tu').forEach(e=>e.textContent=fmtSize(tot.u));
+}
+
+function setState(next){
+  if(next===state){updUI();return}
+  const prev=state;state=next;clearTimeout(guard);
+  if(next==='on'){t0=Date.now();tot={d:0,u:0};vib([20,40,20]);const c=cur();if(c)toast('Подключено · '+nm(c.name))}
+  if(next==='off'||next==='error'){sp={d:0,u:0};hist.d.fill(0);hist.u.fill(0);if(prev==='on')vib(30)}
+  if(next==='error'){pendingConn=false;toast('Не удалось подключиться')}
+  updUI();draw();
+  if(next==='off'&&pendingConn){pendingConn=false;setTimeout(connect,150)}
+}
+  function connect(){
+  if(state==='connecting'||state==='on')return;
+  const c=cur();if(!c){toast('Сначала добавь конфиг');go('srv');return}
+  vib(15);setState('connecting');
+  if(bridge()){
+    callAB('connectVpn',uriOf(c));
+    guard=setTimeout(()=>{if(state==='connecting')setState('error')},30000)}
+  else guard=setTimeout(()=>setState('on'),1100+Math.random()*700)}
+
+function disconnect(){
+  if(state==='off'||state==='disconnecting')return;
+  vib(15);setState('disconnecting');
+  if(bridge()){
+    callAB('disconnectVpn');
+    guard=setTimeout(()=>{if(state==='disconnecting')setState('off')},10000)}
+  else guard=setTimeout(()=>setState('off'),600+Math.random()*400)}
+
+function toggle(){
+  if(state==='connecting'||state==='disconnecting')return;
+  state==='on'?disconnect():connect()}
+
+function reconnect(){
+  if(state==='on'||state==='connecting'){pendingConn=true;
+    if(state==='connecting'){clearTimeout(guard);state='on'}
+    disconnect();
+    if(!bridge())return;
+    setTimeout(()=>{if(pendingConn&&state==='off'){pendingConn=false;connect()}},3500)}
+  else connect()}
+
+/* вызывается из Android */
+window.onVpnStateChanged=function(status,downSpeed,upSpeed){
+  const d=Number(downSpeed),u=Number(upSpeed);
+  if(!isNaN(d))sp.d=Math.max(0,d)/1024;
+  if(!isNaN(u))sp.u=Math.max(0,u)/1024;
+  const m=MAP[String(status==null?'':status).trim().toLowerCase()];
+  if(m)setState(m);else updUI()};
+  
+/* ---------- speed tick + chart ---------- */
+setInterval(()=>{
+  if(!bridge()){
+    if(state==='on'){sp.d=Math.max(0,sp.d*.6+Math.random()*900*.4+(Math.random()<.1?1500:0));sp.u=Math.max(0,sp.u*.6+Math.random()*160*.4)}
+    else{sp.d=0;sp.u=0}}
+  if(state==='on'){tot.d+=sp.d*.5;tot.u+=sp.u*.5}
+  hist.d.push(sp.d);hist.d.shift();hist.u.push(sp.u);hist.u.shift();
+  updUI();draw()},500);
+
+function line(cx,arr,m,w,h,color,fill){
+  const pts=arr.map((v,i)=>[i/(arr.length-1)*w,h-8-(v/m)*(h-20)]);
+  if(fill){cx.beginPath();cx.moveTo(0,h);pts.forEach(p=>cx.lineTo(p[0],p[1]));cx.lineTo(w,h);cx.closePath();
+    const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,color+'80');g.addColorStop(1,color+'00');cx.fillStyle=g;cx.fill()}
+  cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));
+  cx.strokeStyle=color;cx.lineWidth=fill?2.5:1.8;cx.lineJoin='round';cx.stroke()}
+function draw(){
+  const cv=$('.js-cv');if(!cv)return;
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+  cx.strokeStyle='rgba(124,143,160,.16)';cx.lineWidth=1;
+  for(let i=1;i<4;i++){const y=h/4*i;cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke()}
+  const m=Math.max(600,...hist.d,...hist.u);
+  line(cx,hist.d,m,w,h,AC,true);line(cx,hist.u,m,w,h,AC2,false)}
+window.addEventListener('resize',draw);
+    
+/* ---------- import ---------- */
+const sheet=v=>{$('#ov').classList.toggle('show',v);$('#sh').classList.toggle('show',v);if(v)setTimeout(()=>$('#inp').focus(),300)};
+$('#add').onclick=$('#add2').onclick=()=>sheet(true);$('#ov').onclick=()=>sheet(false);
+$('#paste').onclick=async()=>{try{$('#inp').value=await navigator.clipboard.readText()}catch{toast('Нет доступа к буферу — вставь вручную')}};
+const b64=s=>{s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
+function parse(l){
+  l=l.trim();const m=l.match(/^(vless|vmess|trojan|ss|hysteria2|hy2|tuic):\/\//i);if(!m)return null;
+  const proto=m[1].toLowerCase();let name='',host='',port=443,sec='',net='';
+  try{
+    if(proto==='vmess'){const j=JSON.parse(b64(l.slice(8)));name=j.ps;host=j.add;port=+j.port;net=j.net||'';sec=j.tls||''}
+    else{const u=new URL(l);host=u.hostname;port=+u.port||443;name=decodeURIComponent(u.hash.slice(1));
+      sec=u.searchParams.get('security')||(proto==='trojan'||proto==='hysteria2'||proto==='hy2'||proto==='tuic'?'tls':'');
+      net=u.searchParams.get('type')||'';
+      if(proto==='ss'&&!host){const r=b64(l.slice(5).split('#')[0]);const a=r.split('@')[1]||'';[host,port]=[a.split(':')[0],+a.split(':')[1]||443]}}
+  }catch{return null}
+  if(!host)return null;
+  return{id:Date.now()+Math.floor(Math.random()*1e6),name:name||host,host,port,proto,sec,net,ping:null,raw:l}}
+async function fetchSub(url){
+  const r=await fetch(url);let b=(await r.text()).trim();
+  try{if(!/:\/\//.test(b))b=b64(b)}catch{}
+  return b.split(/\s+/).map(parse).filter(Boolean)}
+async function imp(){
+  const t=$('#inp').value.trim();if(!t){toast('Вставь ссылку');return}
+  const lines=t.split(/\s+/).filter(Boolean),found=[];
+  for(const l of lines){
+    if(/^https?:\/\//i.test(l)){
+      toast('Загружаю подписку…');
+      try{const list=await fetchSub(l);list.forEach(p=>{p.sub=l;found.push(p)});if(list.length&&!subs.includes(l))subs.push(l)}
+      catch{toast('Не удалось загрузить подписку (CORS или сеть)');return}
+    }else{const p=parse(l);if(p)found.push(p)}}
+  if(!found.length){toast('Конфиги не распознаны');return}
+  servers.push(...found);if(sel==null)sel=found[0].id;save();renderLists();sheet(false);$('#inp').value='';
+  toast('Добавлено: '+found.length);go('srv');pingAll()}
+$('#imp').onclick=imp;
+    /* обновление подписок при открытии (если включено) */
+async function refreshSubs(){
+  if(!subs.length)return;let changed=false;
+  for(const url of subs){
+    try{
+      const list=await fetchSub(url);if(!list.length)continue;
+      const old=servers.filter(s=>s.sub===url),selOld=old.find(s=>s.id===sel);
+      list.forEach(p=>{p.sub=url;const same=old.find(o=>o.raw===p.raw);if(same){p.id=same.id;p.ping=same.ping}});
+      servers=servers.filter(s=>s.sub!==url).concat(list);
+      if(selOld&&!servers.some(s=>s.id===sel))sel=servers[0]?.id??null;
+      changed=true;
+    }catch{}}
+  if(changed){save();renderLists();toast('Подписки обновлены')}}
+
+/* ---------- init ---------- */
+render();pushSettings();
+if(cfg.upd)refreshSubs();
+if(cfg.auto&&cur())setTimeout(connect,800);
+</script>
+  </body>
+  </html>
